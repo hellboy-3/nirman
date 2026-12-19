@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIRMAN | Business Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--text:#172033;--muted:#748096;--line:#e6eaf0;--accent:#253b63;--accent2:#dce7f8;--green:#16845b;--red:#c84b4b;--shadow:0 8px 28px #1720330a}
+body.dark{--bg:#111827;--panel:#1b2638;--text:#edf2fb;--muted:#a5b1c5;--line:#344156;--accent:#9bb8e8;--accent2:#2b3d58;--green:#55c99a;--red:#ff8585;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Arial;transition:.2s}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:white;font-weight:650}button.secondary{background:var(--accent2);color:var(--text)}button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}button.danger{background:#fce9e9;color:#a32d2d}
+.app{display:flex;min-height:100vh}.side{width:238px;background:var(--panel);border-right:1px solid var(--line);padding:24px 16px;flex-shrink:0}.brand{font-size:22px;font-weight:850;letter-spacing:2px;padding:0 12px 4px}.subbrand{color:var(--muted);font-size:11px;letter-spacing:1.5px;padding:0 12px 26px}.nav{display:grid;gap:6px}.nav button{background:transparent;color:var(--muted);text-align:left;font-weight:600}.nav button.active,.nav button:hover{background:var(--accent2);color:var(--text)}.main{flex:1;min-width:0}.top{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:var(--panel);border-bottom:1px solid var(--line)}.top small{color:var(--muted)}.content{padding:28px;max-width:1400px;margin:auto}.pagehead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.pagehead h1{font-size:25px;margin:0 0 4px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}.statlabel{color:var(--muted);font-size:12px}.stat{font-size:25px;font-weight:800;margin-top:8px}.section{margin-top:22px}.section h2{font-size:16px;margin:0 0 12px}.split{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.tablewrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;border-radius:10px}.tablewrap:after{content:"Swipe horizontally to see all columns";display:block;color:var(--muted);font-size:10px;padding:5px 10px}table{width:100%;min-width:640px;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}td{font-size:13px}.pill{padding:4px 8px;border-radius:20px;background:var(--accent2);font-size:11px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.modalback{position:fixed;inset:0;background:#10182788;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modalback.show{display:flex}.modal{width:min(560px,100%);background:var(--panel);border-radius:18px;padding:22px;max-height:90vh;overflow:auto}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modalhead h2{margin:0;font-size:19px}.toast{position:fixed;bottom:20px;right:20px;background:#172033;color:white;padding:12px 16px;border-radius:10px;display:none;z-index:9}.empty{padding:28px;text-align:center;color:var(--muted)}.positive{color:var(--green)}.negative{color:var(--red)}.mobilemenu{display:none}
+@media(max-width:850px){.side{width:190px}.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.content{padding:20px}}
+@media(max-width:620px){.app{display:block}.content{overflow-x:hidden}.side{width:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand{display:inline-block;padding:0 8px}.subbrand{display:none}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;padding:9px 11px}.top{height:58px;padding:0 16px}.content{padding:17px}.pagehead{align-items:flex-start}.pagehead h1{font-size:22px}.grid{gap:9px}.card{padding:14px}.stat{font-size:21px}.formgrid{grid-template-columns:1fr}}
+
+/* NIRMAN responsive navigation refresh */
+.top-left{display:flex;align-items:center;gap:12px}
+.menu-toggle{display:none;background:var(--accent2);color:var(--text);padding:9px 12px;border-radius:10px}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;overscroll-behavior:contain}
+.sidebar-scrim{display:none}
+@media(max-width:760px){
+ .app{display:block;min-height:100vh}
+ .side{position:fixed;z-index:30;left:0;top:0;bottom:0;width:min(82vw,300px)!important;height:100dvh;
+  padding:22px 16px;background:var(--panel);border-right:1px solid var(--line);
+  box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .22s ease;overflow-y:auto}
+ body.nav-open .side{transform:translateX(0)}
+ .sidebar-scrim{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:29}
+ body.nav-open .sidebar-scrim{display:block}
+ .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:42px}
+ .nav{display:grid!important;gap:5px;margin-top:22px;overflow:visible}
+ .nav button{width:100%;white-space:normal;padding:13px 14px;border-radius:10px}
+ .brand{display:block;padding:0 10px 4px}
+ .subbrand{display:block;padding:0 10px 14px}
+ .top{height:66px;padding:0 14px}
+ .content{padding:16px}
+}
+
+
+.auth-screen{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow);text-align:center}
+.auth-logo{font-size:30px;font-weight:900;letter-spacing:3px;margin-bottom:4px}.google-btn{width:100%;background:#fff;color:#202124;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;padding:13px}.google-btn:disabled{opacity:.5;cursor:not-allowed}.auth-note{font-size:12px;color:var(--muted);margin-top:14px}.auth-error{color:var(--red);font-size:13px;margin-top:12px}.top-account{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+</style></head>
+<body>
+<div class="auth-screen" id="authScreen"><div class="auth-card"><div class="auth-logo">NIRMAN<span style="color:#9aacc7">.</span></div><div class="muted">CONSTRUCTION BUSINESS SUITE</div><h2 style="margin:24px 0 4px">Welcome back</h2><div class="muted">Sign in securely to access your workspace.</div><button class="google-btn" id="googleSignIn"><span style="font-size:18px;font-weight:800">G</span> Continue with Google</button><div class="auth-note" id="authNote">Secure sign-in powered by Supabase.</div><div class="auth-error" id="authError"></div></div></div>
+<div class="sidebar-scrim" id="sidebarScrim"></div><div class="app">
+<aside class="side" id="sidebar"><div class="brand">NIRMAN<span style="color:#9aacc7">.</span></div><div class="subbrand">CONSTRUCTION BUSINESS SUITE</div>
+<nav class="nav" id="nav">
+<button class="active" data-page="dashboard">▦ &nbsp; Dashboard</button><button data-page="inventory">▤ &nbsp; Inventory</button><button data-page="sales">↗ &nbsp; Sales</button><button data-page="purchases">↙ &nbsp; Purchases</button><button data-page="customers">♙ &nbsp; Customers</button><button data-page="payments">₹ &nbsp; Payments</button><button data-page="expenses">− &nbsp; Expenses</button><button data-page="reports">▥ &nbsp; Reports</button><button data-page="monthly">▦ &nbsp; Monthly</button><button data-page="yearly">▣ &nbsp; Yearly</button><button data-page="activity">◷ &nbsp; Activity & Audit</button><button data-page="recycle">♻ &nbsp; Recycle Bin</button><button data-page="settings">⚙ &nbsp; Settings</button>
+</nav></aside>
+<main class="main"><header class="top"><div class="top-left"><button class="menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button><div><strong id="topTitle">Dashboard</strong><br><small>Business overview</small></div></div><div class="top-account"><span id="signedInEmail"></span><button class="secondary" id="signOutBtn" style="padding:7px 10px">Sign out</button><span class="muted" id="today"></span></div></header><div class="content" id="view"></div></main>
+</div>
+<div class="modalback" id="modalBack"><div class="modal"><div class="modalhead"><h2 id="modalTitle"></h2><button class="ghost" id="closeModal">✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://gedjrowqykcysdxrrksz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_xMB3EFP3XFT9dT26oMyCQw_5Mtla2Hn';
+const supabase=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const authScreen=document.getElementById('authScreen'),googleBtn=document.getElementById('googleSignIn'),authNote=document.getElementById('authNote'),authError=document.getElementById('authError');
+function showSignedIn(session){if(session){authScreen.style.display='none';document.getElementById('signedInEmail').textContent=session.user.email||'Signed in';}else{authScreen.style.display='flex';document.getElementById('signedInEmail').textContent='';}}
+if(!supabase){authNote.textContent='Could not load the Supabase client. Check your internet connection.';googleBtn.disabled=true;}
+else if(location.protocol==='file:'){authNote.textContent='Google sign-in requires NIRMAN to be hosted on an HTTPS website. Upload this file to your web host first; local file preview cannot complete OAuth.';googleBtn.disabled=true;}
+else{googleBtn.addEventListener('click',async()=>{googleBtn.disabled=true;authError.textContent='';authNote.textContent='Opening Google sign-in…';const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error){authError.textContent=error.message;googleBtn.disabled=false;authNote.textContent='Secure sign-in powered by Supabase.';}});
+document.getElementById('signOutBtn').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)alert(error.message);});
+supabase.auth.getSession().then(({data,error})=>{if(error)authError.textContent=error.message;showSignedIn(data?.session||null)});
+supabase.auth.onAuthStateChange((_event,session)=>showSignedIn(session));}
+const $=s=>document.querySelector(s), money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}), today=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const seed=()=>({materials:[{id:1,name:'Cement',unit:'Bags',stock:1200,cost:330,min:200},{id:2,name:'Sariya',unit:'Tonnes',stock:18,cost:57000,min:3},{id:3,name:'Maurang',unit:'CFT',stock:4500,cost:38,min:500},{id:4,name:'Baalu',unit:'CFT',stock:3200,cost:32,min:400},{id:5,name:'Gitti',unit:'CFT',stock:2800,cost:30,min:400}],customers:[],suppliers:[],sales:[],purchases:[],payments:[],expenses:[]});
+const AUTO_KEY='nirman_autorecovery_v1';
+let db,recoveredFromAuto=false;
+try{const primary=localStorage.getItem('nirman_v2');if(primary){db=JSON.parse(primary)}else{const auto=localStorage.getItem(AUTO_KEY);if(auto){db=JSON.parse(auto);recoveredFromAuto=true}else db=seed()}}catch(e){try{db=JSON.parse(localStorage.getItem(AUTO_KEY));recoveredFromAuto=true}catch(_){db=seed()}}
+function save(){
+ const now=new Date().toISOString();db.meta=db.meta||{createdAt:now,audit:[],recycle:[]};
+ Object.keys({customers:1,sales:1,purchases:1,payments:1,expenses:1}).forEach(k=>(db[k]||[]).forEach(r=>{
+  if(!r.createdAt)r.createdAt=now;if(!r.updatedAt)r.updatedAt=now;
+ }));
+ db.meta.updatedAt=now;
+ const snapshot=JSON.stringify(db);
+ localStorage.setItem('nirman_v2',snapshot);
+ try{localStorage.setItem(AUTO_KEY,snapshot);localStorage.setItem('nirman_autorecovery_time',now)}catch(e){console.warn('NIRMAN automatic recovery snapshot could not be updated',e)}
+}
+function id(){return Date.now()+Math.floor(Math.random()*1000)}
+function toast(t){let x=$('#toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2200)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function due(c){let billed=db.sales.filter(s=>s.customerId==c).reduce((a,s)=>a+s.total,0), paid=db.payments.filter(p=>p.customerId==c).reduce((a,p)=>a+p.amount,0);return billed-paid}
+function page(p){$('.nav button.active')?.classList.remove('active');$(`[data-page="${p}"]`)?.classList.add('active');$('#topTitle').textContent=p[0].toUpperCase()+p.slice(1);render(p)}
+function head(title,desc,btn,label){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted">${desc}</div></div>${btn?`<button data-action="${btn}">＋ ${label}</button>`:''}</div>`}
+function table(headers,rows){return `<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||''}</tbody></table></div>`}
+function renderBase(p='dashboard'){let v=$('#view'), html='';
+if(p==='dashboard'){let sales=db.sales.reduce((a,x)=>a+x.total,0),col=db.payments.reduce((a,x)=>a+x.amount,0),out=db.customers.reduce((a,c)=>a+Math.max(0,due(c.id)),0),gp=db.sales.reduce((a,x)=>a+x.profit,0);
+html=`${head('Good to see you.','Here is what is happening in your business today.')}<div class="grid">${[['Total sales',money(sales)],['Payments received',money(col)],['Customer outstanding',money(out)],['Gross profit',money(gp)]].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('')}</div><div class="split section"><div class="card"><h2>Recent sales</h2>${table(['Date','Customer','Material','Total'],db.sales.slice(-6).reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.customer)}</td><td>${esc(s.material)}</td><td>${money(s.total)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No sales recorded yet.</td></tr>')}</div><div class="card"><h2>Stock overview</h2>${table(['Material','Available','Unit'],db.materials.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.stock}</td><td>${esc(m.unit)}</td></tr>`).join(''))}</div></div>`}
+if(p==='inventory'){html=`${head('Inventory','Add any material, define its unit, and edit its details whenever your business needs change.')}<div class="actions" style="margin:-8px 0 16px"><button data-action="add-material">＋ Add new material</button><button class="secondary" data-action="add-stock">＋ Add stock</button></div><div class="card">${table(['Material','Available stock','Unit','Avg. cost','Stock value','Minimum','Manage'],db.materials.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${Number(m.stock||0)}</td><td>${esc(m.unit)}</td><td>${money(m.cost)}</td><td>${money(Number(m.stock||0)*Number(m.cost||0))}</td><td>${Number(m.min||0)}</td><td><button class="secondary" data-edit-material="${esc(m.id)}" style="padding:6px 9px">Edit</button> <button class="danger" data-delete-material="${esc(m.id)}" style="padding:6px 9px">Delete</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No materials yet. Add your first inventory item.</td></tr>')}</div><p class="muted section">You can create custom materials and units (for example: TMT rings — Pieces, 10 mm Sariya — Quintal, Maurang — CFT, tractor trolley — Trips). Existing stock and transaction history are preserved when editing a material.</p>`}
+if(p==='sales'){html=head('Sales','Record material supplied to customers.','add-sale','New sale')+`<div class="card">${table(['Date','Customer','Material','Qty','Rate','Total','Profit'],db.sales.slice().reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.customer)}</td><td>${esc(s.material)}</td><td>${s.qty}</td><td>${money(s.rate)}</td><td>${money(s.total)}</td><td class="positive">${money(s.profit)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No sales yet.</td></tr>')}</div>`}
+if(p==='purchases'){html=head('Purchases','Record incoming stock and procurement cost.','add-purchase','Add purchase')+`<div class="card">${table(['Date','Supplier','Material','Qty','Rate','Total'],db.purchases.slice().reverse().map(s=>`<tr><td>${s.date}</td><td>${esc(s.supplier||'—')}</td><td>${esc(s.material)}</td><td>${s.qty}</td><td>${money(s.rate)}</td><td>${money(s.total)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No purchases yet.</td></tr>')}</div>`}
+if(p==='customers'){html=head('Customers','Customer directory and account balances.','add-customer','Add customer')+`<div class="card">${table(['Customer','Phone','Total supplied','Received','Outstanding'],db.customers.map(c=>{let billed=db.sales.filter(s=>s.customerId===c.id).reduce((a,s)=>a+s.total,0),paid=db.payments.filter(x=>x.customerId===c.id).reduce((a,x)=>a+x.amount,0);return `<tr><td><b>${esc(c.name)}</b><br><small class="muted">${esc(c.address||'')}</small></td><td>${esc(c.phone||'—')}</td><td>${money(billed)}</td><td>${money(paid)}</td><td class="${billed-paid>0?'negative':'positive'}">${money(billed-paid)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Add your first customer.</td></tr>')}</div>`}
+if(p==='payments'){html=head('Payments','Record money received from customers.','add-payment','Record payment')+`<div class="card">${table(['Date','Customer','Amount','Note'],db.payments.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.customer)}</td><td class="positive">${money(x.amount)}</td><td>${esc(x.note||'—')}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No payments recorded.</td></tr>')}</div>`}
+if(p==='expenses'){html=head('Expenses','Track operating expenses separately from stock purchases.','add-expense','Add expense')+`<div class="card">${table(['Date','Category','Description','Amount'],db.expenses.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.category)}</td><td>${esc(x.note||'')}</td><td>${money(x.amount)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No expenses recorded.</td></tr>')}</div>`}
+if(p==='reports'){let revenue=db.sales.reduce((a,x)=>a+x.total,0),cost=db.sales.reduce((a,x)=>a+x.cost,0),profit=revenue-cost,exp=db.expenses.reduce((a,x)=>a+x.amount,0);html=head('Reports','A simple business performance summary.')+`<div class="grid"><div class="card"><div class="statlabel">Sales</div><div class="stat">${money(revenue)}</div></div><div class="card"><div class="statlabel">Cost of goods sold</div><div class="stat">${money(cost)}</div></div><div class="card"><div class="statlabel">Gross profit</div><div class="stat">${money(profit)}</div></div><div class="card"><div class="statlabel">Operating expenses</div><div class="stat">${money(exp)}</div></div></div><div class="card section"><h2>Net operating result</h2><div class="stat">${money(profit-exp)}</div><p class="muted">Gross profit less recorded operating expenses. Customer receipts are not treated as profit.</p></div>`}
+if(p==='settings'){const savedAt=localStorage.getItem('nirman_autorecovery_time');const when=savedAt?new Date(savedAt).toLocaleString('en-IN'):'Waiting for first save';const cats=[['customers','Customers'],['suppliers','Suppliers'],['materials','Inventory & stock'],['sales','Sales'],['purchases','Purchases'],['payments','Payments'],['expenses','Expenses'],['meta','Activity, recycle bin & settings']];html=head('Settings','Appearance, workspace recovery and data controls.')+`<div class="card"><h2>Appearance</h2><p class="muted">Switch between light and dark themes.</p><button class="secondary" id="themeToggle">Toggle dark / light mode</button></div><div class="card section"><h2>Automatic recovery on this device</h2><p class="muted">NIRMAN keeps a recovery snapshot in this browser whenever your records are saved. If the main saved workspace is missing or unreadable, it will try this recovery copy when the website opens.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div><div class="statlabel">Recovery status</div><b class="positive">Local auto-recovery enabled</b></div><div><div class="statlabel">Last recovery snapshot</div><b>${esc(when)}</b></div></div><p class="muted" style="margin-bottom:0">This protects against some browser/app interruptions on this device. It is not cloud sync and may also be erased if all website data is cleared.</p></div><div class="card section"><h2>Complete workspace backup</h2><p class="muted">Download one portable <b>.nirman</b> file containing all records, inventory, history, recovery information and appearance preference. Keep a copy outside this phone.</p><div class="actions"><button id="exportBtn">↓ Download full workspace (.nirman)</button><label class="secondary" style="padding:10px 14px;border-radius:10px;cursor:pointer">↑ Restore workspace<input type="file" id="importFile" accept=".nirman,.json,application/json" hidden></label><button class="secondary" id="adminPassBtn">Set / change admin password</button></div><p class="muted">Restore validates the file and asks for confirmation before replacing the current workspace. A safety copy is made first.</p></div><div class="card section"><h2>Separate data files</h2><p class="muted">Export or import one section without replacing the rest of your workspace.</p><div style="display:grid;gap:10px">${cats.map(([key,label])=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0"><div><b>${label}</b><div class="muted" style="font-size:11px">${Array.isArray(db[key])?db[key].length+' records': 'Workspace metadata'}</div></div><div class="actions" style="margin:0"><button class="secondary" data-export-category="${key}">Export</button><label class="ghost" style="padding:9px 12px;border-radius:10px;cursor:pointer;border:1px solid var(--line)">Import<input type="file" data-import-category="${key}" accept=".json,application/json" hidden></label></div></div>`).join('')}</div></div><div class="card section"><h2>Reset</h2><p class="muted">Only use this to clear the current demo workspace. Download a full backup first if you need any records.</p><button class="danger" id="resetBtn">Reset demo data</button></div><p class="muted section">Google sign-in is connected to Supabase. Business records are still stored locally in this version; cross-device cloud sync, role-based access and automatic cloud recovery require the database schema and secure policies to be configured next.</p>`}
+v.innerHTML=html;bindPage(p)}
+function openModal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modalBack').classList.add('show')}
+function closeModal(){$('#modalBack').classList.remove('show')}
+function field(label,name,type='text',required=true,extra=''){return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" ${required?'required':''} ${extra}></div>`}
+function selectField(label,name,opts){return `<div class="field"><label>${label}</label><select name="${name}" required>${opts.map(o=>`<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></div>`}
+function formWrap(fields,kind){return `<form id="entryForm" data-kind="${kind}">${fields}<div class="actions"><button type="submit">Save record</button><button type="button" class="ghost" id="cancelForm">Cancel</button></div></form>`}
+function downloadFile(name,data,type='application/json'){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const categoryKeys=['materials','customers','suppliers','sales','purchases','payments','expenses'];
+function makeWorkspaceBackup(){return {format:'NIRMAN_WORKSPACE_BACKUP',formatVersion:1,app:'NIRMAN',createdAt:new Date().toISOString(),data:db,preferences:{darkMode:localStorage.getItem('nirman_dark')==='true'}}}
+function validWorkspace(x){const data=x?.format==='NIRMAN_WORKSPACE_BACKUP'?x.data:x;return !!data&&typeof data==='object'&&Array.isArray(data.materials)&&Array.isArray(data.customers)&&Array.isArray(data.sales)&&Array.isArray(data.purchases)&&Array.isArray(data.payments)&&Array.isArray(data.expenses)}
+function bindPage(p){$('#themeToggle')?.addEventListener('click',()=>{document.body.classList.toggle('dark');localStorage.setItem('nirman_dark',document.body.classList.contains('dark'))});
+$('#adminPassBtn')?.addEventListener('click',setupAdminPassword);
+$('#exportBtn')?.addEventListener('click',()=>{const backup=makeWorkspaceBackup();downloadFile('NIRMAN-full-workspace-'+today()+'.nirman',JSON.stringify(backup,null,2),'application/vnd.nirman.backup+json');toast('Full workspace backup downloaded')});
+$('#importFile')?.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!validWorkspace(x))throw Error('This file is not a valid NIRMAN workspace backup.');const incoming=x.format==='NIRMAN_WORKSPACE_BACKUP'?x.data:x;if(!confirm('Restore this workspace? NIRMAN will first create a safety copy of the current data, then replace the current workspace.'))return;downloadFile('NIRMAN-pre-restore-safety-'+today()+'.nirman',JSON.stringify(makeWorkspaceBackup(),null,2),'application/vnd.nirman.backup+json');db=incoming;if(x.preferences?.darkMode!==undefined){localStorage.setItem('nirman_dark',String(x.preferences.darkMode));document.body.classList.toggle('dark',!!x.preferences.darkMode)}save();page('dashboard');toast('Workspace restored successfully')}catch(err){alert(err.message||'Could not read this backup file.')}};r.readAsText(f);e.target.value=''});
+document.querySelectorAll('[data-export-category]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.exportCategory;const payload={format:'NIRMAN_SECTION_BACKUP',formatVersion:1,category:key,createdAt:new Date().toISOString(),data:db[key]??[]};downloadFile('NIRMAN-'+key+'-'+today()+'.json',JSON.stringify(payload,null,2))}));
+document.querySelectorAll('[data-import-category]').forEach(inp=>inp.addEventListener('change',()=>{const f=inp.files[0],key=inp.dataset.importCategory;if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x.format!=='NIRMAN_SECTION_BACKUP'||x.category!==key||!Object.prototype.hasOwnProperty.call(x,'data'))throw Error('This file does not match the selected section.');if(key==='meta'&&!confirm('Replace activity and recycle-bin metadata?'))return;if(key!=='meta'&&!Array.isArray(x.data))throw Error('Section data is invalid.');if(!confirm('Import '+key+' data and replace only this section? Other sections will remain unchanged.'))return;downloadFile('NIRMAN-pre-import-safety-'+today()+'.nirman',JSON.stringify(makeWorkspaceBackup(),null,2),'application/vnd.nirman.backup+json');db[key]=x.data;save();page('settings');toast(key+' data imported')}catch(err){alert(err.message||'Could not import section file')}};r.readAsText(f);inp.value=''}));
+$('#resetBtn')?.addEventListener('click',()=>{if(confirm('Reset all NIRMAN records to demo data? Download a full backup first if you may need these records.')){downloadFile('NIRMAN-pre-reset-safety-'+today()+'.nirman',JSON.stringify(makeWorkspaceBackup(),null,2),'application/vnd.nirman.backup+json');db=seed();save();page('dashboard');toast('Demo data reset')}});
+}
+function modalFor(action){
+let mats=db.materials.map(m=>({value:m.id,label:m.name+' ('+m.unit+')'})),cust=db.customers.map(c=>({value:c.id,label:c.name}));
+if(action==='add-material')openModal('Add inventory material',formWrap(field('Material name','name')+field('Unit (e.g. Bags, Quintal, CFT, Pieces, Trips)','unit')+field('Opening stock','stock','number',true,'min="0" step="any" value="0"')+field('Average cost per unit (₹)','cost','number',true,'min="0" step="any" value="0"')+field('Minimum stock alert level','min','number',true,'min="0" step="any" value="0"'),'material'));
+
+if(action==='add-customer')openModal('Add customer',formWrap(field('Customer name','name')+field('Phone number','phone','tel',false)+field('Address','address','text',false)+field('GSTIN (optional)','gstin','text',false),'customer'));
+if(action==='add-stock')openModal('Add opening stock',formWrap(selectField('Material','materialId',mats)+field('Quantity to add','qty','number',true,'min="0.01" step="any"')+field('Unit cost','rate','number',true,'min="0" step="any"'),'stock'));
+if(action==='add-purchase')openModal('Record purchase',formWrap(field('Supplier name','supplier','text',false)+selectField('Material','materialId',mats)+field('Quantity','qty','number',true,'min="0.01" step="any"')+field('Purchase rate per unit','rate','number',true,'min="0" step="any"')+field('Date','date','date',true,`value="${today()}"`),'purchase'));
+if(action==='add-sale'){if(!db.customers.length){toast('Add a customer first');return}openModal('New sale',formWrap(selectField('Customer','customerId',cust)+selectField('Material','materialId',mats)+field('Quantity','qty','number',true,'min="0.01" step="any"')+field('Selling rate per unit','rate','number',true,'min="0" step="any"')+field('Paid now','paid','number',false,'min="0" step="any" value="0"')+field('Date','date','date',true,`value="${today()}"`),'sale'))}
+if(action==='add-payment'){if(!db.customers.length){toast('Add a customer first');return}openModal('Record payment',formWrap(selectField('Customer','customerId',cust)+field('Amount received','amount','number',true,'min="0.01" step="any"')+field('Date','date','date',true,`value="${today()}"`)+field('Note','note','text',false),'payment'))}
+if(action==='add-expense')openModal('Add expense',formWrap(field('Category','category')+field('Description','note','text',false)+field('Amount','amount','number',true,'min="0.01" step="any"')+field('Date','date','date',true,`value="${today()}"`),'expense'));
+}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)page(b.dataset.page)});
+$('#menuToggle').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+$('#sidebarScrim').addEventListener('click',()=>document.body.classList.remove('nav-open'));
+$('#nav').addEventListener('click',e=>{if(e.target.closest('button[data-page]'))document.body.classList.remove('nav-open')});
+
+$('#view').addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(b)modalFor(b.dataset.action)});
+$('#closeModal').addEventListener('click',closeModal);$('#modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closeModal()});
+$('#modalBody').addEventListener('click',e=>{if(e.target.id==='cancelForm')closeModal()});
+$('#modalBody').addEventListener('submit',e=>{
+if(e.target.id!=='entryForm')return;
+e.preventDefault();
+const form=e.target, kind=form.dataset.kind, d=Object.fromEntries(new FormData(form).entries());
+const num=k=>Number(d[k]);
+if(kind==='material'){
+ const name=(d.name||'').trim(),unit=(d.unit||'').trim(),stock=num('stock'),cost=num('cost'),min=num('min');
+ if(!name||!unit||!(stock>=0)||!(cost>=0)||!(min>=0)){toast('Enter a material name, unit and valid numeric values');return}
+ if(db.materials.some(m=>m.name.trim().toLowerCase()===name.toLowerCase())){toast('A material with this name already exists');return}
+ db.materials.push({id:id(),name,unit,stock,cost,min,createdAt:stamp(),updatedAt:stamp()});
+ audit('Created','materials',db.materials[db.materials.length-1].id,'Added inventory material: '+name);
+}
+else if(kind==='customer'){
+ const name=(d.name||'').trim(); if(!name){toast('Enter customer name');return;}
+ db.customers.push({id:id(),name,phone:d.phone||'',address:d.address||'',gstin:d.gstin||''});
+}
+else if(kind==='stock'||kind==='purchase'){
+ const m=db.materials.find(x=>String(x.id)===String(d.materialId)), qty=num('qty'), rate=num('rate');
+ if(!m||!(qty>0)||!(rate>=0)){toast('Check material, quantity and cost');return;}
+ const oldQty=Number(m.stock)||0, oldCost=Number(m.cost)||0;
+ m.cost=(oldQty+qty)>0?((oldQty*oldCost+qty*rate)/(oldQty+qty)):rate;
+ m.stock=oldQty+qty;
+ if(kind==='purchase')db.purchases.push({id:id(),date:d.date||today(),supplier:d.supplier||'',material:m.name,qty,rate,total:qty*rate});
+}
+else if(kind==='sale'){
+ const c=db.customers.find(x=>String(x.id)===String(d.customerId));
+ const m=db.materials.find(x=>String(x.id)===String(d.materialId));
+ const qty=num('qty'), rate=num('rate'), paid=num('paid')||0;
+ if(!c||!m){toast('Select a valid customer and material');return;}
+ if(!(qty>0)||!(rate>=0)){toast('Enter a valid quantity and selling rate');return;}
+ if(qty>Number(m.stock)){toast(`Insufficient ${m.name} stock. Available: ${m.stock} ${m.unit}`);return;}
+ const total=qty*rate, cost=qty*Number(m.cost||0);
+ if(paid<0||paid>total){toast('Paid now must be between zero and sale total');return;}
+ m.stock=Number(m.stock)-qty;
+ const saleId=id();
+ db.sales.push({id:saleId,date:d.date||today(),customerId:c.id,customer:c.name,material:m.name,qty,rate,total,cost,profit:total-cost});
+ if(paid>0)db.payments.push({id:id(),saleId,date:d.date||today(),customerId:c.id,customer:c.name,amount:paid,note:'Payment at sale'});
+}
+else if(kind==='payment'){
+ const c=db.customers.find(x=>String(x.id)===String(d.customerId)), amount=num('amount');
+ if(!c||!(amount>0)){toast('Select customer and enter a valid amount');return;}
+ db.payments.push({id:id(),date:d.date||today(),customerId:c.id,customer:c.name,amount,note:d.note||''});
+}
+else if(kind==='expense'){
+ const amount=num('amount');if(!d.category||!(amount>0)){toast('Enter expense category and amount');return;}
+ db.expenses.push({id:id(),date:d.date||today(),category:d.category,note:d.note||'',amount});
+}
+else {toast('Unknown form. Please reopen it.');return;}
+if(db.meta&&db.meta.audit){
+ const buckets=['customers','sales','purchases','payments','expenses'];
+ buckets.forEach(k=>(db[k]||[]).forEach(r=>{if(!r._audited){audit('Created',k,r.id,'New record');r._audited=true}}));
+}
+save();closeModal();const current=$('#topTitle').textContent.toLowerCase();page(current);toast(kind==='sale'?'Sale recorded successfully':'Saved successfully');
+});
+
+// ---- NIRMAN safety, editing and audit extension ----
+const recordTypes={customers:'Customer',sales:'Sale',purchases:'Purchase',payments:'Payment',expenses:'Expense'};
+db.meta=db.meta||{createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),audit:[],recycle:[]};
+db.meta.audit=Array.isArray(db.meta.audit)?db.meta.audit:[];
+db.meta.recycle=Array.isArray(db.meta.recycle)?db.meta.recycle:[];
+function stamp(){return new Date().toISOString()}
+function audit(action,type,recordId,details){
+ db.meta.audit.unshift({id:id(),at:stamp(),action,type,idRef:String(recordId),details:details||''});
+ db.meta.updatedAt=stamp();
+ if(db.meta.audit.length>3000)db.meta.audit.length=3000;
+}
+function ensureRecordMeta(){
+ Object.keys(recordTypes).forEach(k=>(db[k]||[]).forEach(r=>{
+  if(!r.createdAt)r.createdAt=db.meta.createdAt||stamp();
+  if(!r.updatedAt)r.updatedAt=r.createdAt;r._audited=true;
+ }));
+}
+ensureRecordMeta();save();
+const originalSave=save;
+save=function(){db.meta=db.meta||{};db.meta.updatedAt=stamp();originalSave()};
+function findRecord(type,rid){return (db[type]||[]).find(x=>String(x.id)===String(rid))}
+function safeVal(v){return esc(v==null?'':v)}
+function addRowActions(p){
+ const type={customers:'customers',sales:'sales',purchases:'purchases',payments:'payments',expenses:'expenses'}[p];
+ if(!type)return;
+ const rows=[...(db[type]||[])].reverse(), tbody=$('#view tbody');
+ if(!tbody)return;
+ const headRow=$('#view thead tr');
+ if(headRow){const th=document.createElement('th');th.textContent='Manage';headRow.appendChild(th)}
+ [...tbody.rows].forEach((tr,i)=>{
+  const r=rows[i]; if(!r)return;
+  const td=document.createElement('td');
+  td.innerHTML=`<button class="secondary" data-edit-type="${type}" data-id="${esc(r.id)}" style="padding:6px 9px">Edit</button> <button class="danger" data-delete-type="${type}" data-id="${esc(r.id)}" style="padding:6px 9px">Delete</button>`;
+  tr.appendChild(td);
+ });
+}
+let activeCustomerId=null;
+function periodSummary(mode){
+ const now=new Date(), y=now.getFullYear(), m=now.getMonth();
+ const groups={};
+ const add=(date,key,amount)=>{if(!date)return;const d=new Date(date+'T12:00:00');const k=mode==='monthly'?date.slice(0,7):date.slice(0,4);groups[k]=groups[k]||{sales:0,receipts:0,purchases:0,expenses:0,cost:0,profit:0};groups[k][key]+=Number(amount||0)};
+ db.sales.forEach(x=>{add(x.date,'sales',x.total);add(x.date,'cost',x.cost);add(x.date,'profit',x.profit)});
+ db.payments.forEach(x=>add(x.date,'receipts',x.amount));
+ db.purchases.forEach(x=>add(x.date,'purchases',x.total));
+ db.expenses.forEach(x=>add(x.date,'expenses',x.amount));
+ const keys=Object.keys(groups).sort().reverse();
+ return keys.map(k=>({key:k,...groups[k],net:groups[k].profit-groups[k].expenses}));
+}
+function renderCustomerPage(){
+ const c=db.customers.find(x=>String(x.id)===String(activeCustomerId));
+ if(c){
+  const sales=db.sales.filter(x=>String(x.customerId)===String(c.id)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const payments=db.payments.filter(x=>String(x.customerId)===String(c.id)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const billed=sales.reduce((a,x)=>a+Number(x.total||0),0),received=payments.reduce((a,x)=>a+Number(x.amount||0),0);
+  const profit=sales.reduce((a,x)=>a+Number(x.profit||0),0);
+  const events=[...sales.map(x=>({date:x.date,type:'Supply',desc:`${x.material} · ${x.qty}`,debit:x.total,credit:0})),...payments.map(x=>({date:x.date,type:'Payment received',desc:x.note||'Receipt',debit:0,credit:x.amount}))].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  $('#view').innerHTML=`${head('Customer account','Complete customer file and transaction history.')}<div class="actions"><button class="secondary" id="backCustomers">← All customers</button></div>
+  <div class="card section"><h2>${esc(c.name)}</h2><p class="muted">${esc(c.phone||'No phone')} · ${esc(c.address||'No address')} ${c.gstin?'· GSTIN: '+esc(c.gstin):''}</p></div>
+  <div class="grid section">${[['Total supplied',money(billed)],['Payments received',money(received)],['Outstanding',money(billed-received)],['Gross profit',money(profit)]].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('')}</div>
+  <div class="card section"><h2>Supply history</h2>${table(['Date','Material','Quantity','Rate','Bill total','Profit'],sales.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.material)}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td><td>${money(x.profit)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No supplies recorded.</td></tr>')}</div>
+  <div class="card section"><h2>Payment history</h2>${table(['Date','Amount received','Note'],payments.map(x=>`<tr><td>${esc(x.date)}</td><td class="positive">${money(x.amount)}</td><td>${esc(x.note||'—')}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">No payments recorded.</td></tr>')}</div>
+  <div class="card section"><h2>Account ledger</h2>${table(['Date','Transaction','Details','Debit','Credit','Balance'],events.map((x,i)=>{const bal=events.slice(0,i+1).reduce((a,e)=>a+Number(e.debit||0)-Number(e.credit||0),0);return `<tr><td>${esc(x.date)}</td><td>${x.type}</td><td>${esc(x.desc)}</td><td>${x.debit?money(x.debit):'—'}</td><td>${x.credit?money(x.credit):'—'}</td><td>${money(bal)}</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No account activity.</td></tr>')}</div>`;
+  $('#backCustomers').onclick=()=>{activeCustomerId=null;page('customers')};
+  return;
+ }
+ const rows=db.customers.map(c=>{const billed=db.sales.filter(s=>String(s.customerId)===String(c.id)).reduce((a,s)=>a+Number(s.total||0),0),paid=db.payments.filter(x=>String(x.customerId)===String(c.id)).reduce((a,x)=>a+Number(x.amount||0),0);return `<tr><td><button class="secondary" data-open-customer="${esc(c.id)}">${esc(c.name)}</button><br><small class="muted">${esc(c.address||'')}</small></td><td>${esc(c.phone||'—')}</td><td>${money(billed)}</td><td>${money(paid)}</td><td class="${billed-paid>0?'negative':'positive'}">${money(billed-paid)}</td></tr>`}).join('');
+ $('#view').innerHTML=`${head('Customers','Open any customer to see their full account, supplies, receipts and outstanding balance.','add-customer','Add customer')}<div class="card">${table(['Customer file','Phone','Total supplied','Received','Outstanding'],rows||'<tr><td colspan="5" class="empty">Add your first customer.</td></tr>')}</div>`;
+}
+function renderPeriodPage(mode){
+ const rows=periodSummary(mode);
+ $('#view').innerHTML=`${head(mode==='monthly'?'Monthly closing':'Yearly closing',mode==='monthly'?'Month-end summary of sales, collections, purchases, expenses and profit.':'Year-end summary of business performance.')}
+ <div class="card"><p class="muted">These are calculated from dated transactions. Receipts are shown separately from sales and are not counted as profit.</p>
+ ${table([mode==='monthly'?'Month':'Year','Sales','Receipts','Purchases','COGS','Gross profit','Expenses','Net operating'],rows.map(x=>`<tr><td><b>${esc(x.key)}</b></td><td>${money(x.sales)}</td><td>${money(x.receipts)}</td><td>${money(x.purchases)}</td><td>${money(x.cost)}</td><td class="positive">${money(x.profit)}</td><td>${money(x.expenses)}</td><td class="${x.net>=0?'positive':'negative'}">${money(x.net)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">No dated transactions yet.</td></tr>')}</div>`;
+}
+function render(p='dashboard'){
+ if(p==='customers'){activeCustomerId=null;renderCustomerPage();return}
+ if(p==='customer-profile'){renderCustomerPage();return}
+ if(p==='monthly'||p==='yearly'){renderPeriodPage(p);return}
+ if(p==='activity'){
+  const m=db.meta||{}, logs=(m.audit||[]).slice(0,250);
+  $('#view').innerHTML=`${head('Activity & Audit','A timestamped history of important changes in NIRMAN.')}
+  <div class="grid">
+   <div class="card"><div class="statlabel">Database created</div><b>${m.createdAt?new Date(m.createdAt).toLocaleString('en-IN'):'Not recorded'}</b></div>
+   <div class="card"><div class="statlabel">Last updated</div><b>${m.updatedAt?new Date(m.updatedAt).toLocaleString('en-IN'):'Not recorded'}</b></div>
+   <div class="card"><div class="statlabel">Audit events</div><div class="stat">${logs.length}</div></div>
+   <div class="card"><div class="statlabel">Items in Recycle Bin</div><div class="stat">${(m.recycle||[]).length}</div></div>
+  </div><div class="card section"><h2>Recent activity</h2>${table(['When','Action','Record type','Record ID','Details'],logs.map(x=>`<tr><td>${new Date(x.at).toLocaleString('en-IN')}</td><td>${esc(x.action)}</td><td>${esc(recordTypes[x.type]||x.type)}</td><td>${esc(x.idRef)}</td><td>${esc(x.details)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No activity yet.</td></tr>')}</div>`;
+  return;
+ }
+ if(p==='recycle'){
+  const items=db.meta.recycle||[];
+  $('#view').innerHTML=`${head('Recycle Bin','Deleted records stay here until restored or permanently deleted.')}
+  <div class="card"><p class="muted">Restore returns a record to its original section. Permanent deletion requires the administrator password and cannot be undone.</p>
+  ${table(['Deleted on','Record type','Record ID','Original details','Actions'],items.map(x=>`<tr><td>${new Date(x.deletedAt).toLocaleString('en-IN')}</td><td>${esc(recordTypes[x.type]||x.type)}</td><td>${esc(x.record.id)}</td><td>${esc(x.record.name||x.record.customer||x.record.material||x.record.category||'Record')}</td><td><button class="secondary" data-restore-id="${esc(x.binId)}">Restore</button> <button class="danger" data-purge-id="${esc(x.binId)}">Permanently delete</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Recycle Bin is empty.</td></tr>')}</div>`;
+  return;
+ }
+ renderBase(p);
+ addRowActions(p);
+}
+function editRecord(type,rid){
+ const r=findRecord(type,rid);if(!r)return;
+ const fields=Object.keys(r).filter(k=>!['id','createdAt','updatedAt','customerId','material','customer'].includes(k));
+ const labels={date:'Date',name:'Name',phone:'Phone',address:'Address',gstin:'GSTIN',supplier:'Supplier',material:'Material',qty:'Quantity',rate:'Rate per unit',total:'Total',amount:'Amount',category:'Category',note:'Description',customer:'Customer name',profit:'Profit',cost:'Cost of goods'};
+ const html=fields.map(k=>{
+  const value=r[k]??'';
+  const isNum=typeof value==='number';
+  return `<div class="field"><label>${esc(labels[k]||k)}</label><input name="${esc(k)}" value="${safeVal(value)}" ${isNum?'type="number" step="any"':'type="text"'} ${['total','profit','cost'].includes(k)?'readonly':''}></div>`;
+ }).join('');
+ openModal('Edit '+(recordTypes[type]||'record'),`<form id="editRecordForm" data-type="${type}" data-id="${esc(rid)}"><div class="formgrid">${html}</div><p class="muted">Created: ${new Date(r.createdAt||db.meta.createdAt).toLocaleString('en-IN')}<br>Last updated: ${new Date(r.updatedAt||r.createdAt||db.meta.createdAt).toLocaleString('en-IN')}</p><div class="actions"><button type="submit">Save correction</button><button type="button" class="ghost" id="cancelForm">Cancel</button></div></form>`);
+}
+function removeToBin(type,rid){
+ const arr=db[type],idx=arr.findIndex(x=>String(x.id)===String(rid));if(idx<0)return;
+ const r=arr[idx];
+ if(type==='sales'){
+  const m=db.materials.find(x=>x.name===r.material);if(m)m.stock=Number(m.stock||0)+Number(r.qty||0);
+  // A receipt entered as "Paid now" belongs to this sale and moves to Recycle Bin with it.
+  (db.payments||[]).filter(x=>String(x.saleId)===String(r.id)).forEach(payment=>{
+   db.payments=db.payments.filter(x=>String(x.id)!==String(payment.id));
+   db.meta.recycle.unshift({binId:id(),type:'payments',record:payment,deletedAt:stamp(),parentSaleId:r.id});
+   audit('Auto-payment moved to Recycle Bin','payments',payment.id,'Linked sale deleted');
+  });
+ }
+ if(type==='purchases'){const m=db.materials.find(x=>x.name===r.material);if(m)m.stock=Math.max(0,Number(m.stock||0)-Number(r.qty||0))}
+ arr.splice(idx,1);
+ db.meta.recycle.unshift({binId:id(),type,record:r,deletedAt:stamp()});
+ audit('Deleted',type,rid,'Moved to Recycle Bin');save();page(type);toast('Moved to Recycle Bin');
+}
+function restoreFromBin(binId){
+ const i=db.meta.recycle.findIndex(x=>String(x.binId)===String(binId));if(i<0)return;
+ const item=db.meta.recycle[i],r=item.record;
+ if(findRecord(item.type,r.id)){toast('A record with this ID already exists.');return}
+ if(item.type==='sales'){const m=db.materials.find(x=>x.name===r.material);if(m){if(Number(r.qty)>Number(m.stock)){toast('Not enough stock to restore this sale. Check inventory first.');return}m.stock-=Number(r.qty||0)}}
+ if(item.type==='purchases'){const m=db.materials.find(x=>x.name===r.material);if(m)m.stock=Number(m.stock||0)+Number(r.qty||0)}
+ r.updatedAt=stamp();db[item.type].push(r);db.meta.recycle.splice(i,1);
+ if(item.type==='sales'){
+  const linked=db.meta.recycle.filter(x=>x.type==='payments'&&String(x.parentSaleId)===String(r.id));
+  linked.forEach(x=>{if(!findRecord('payments',x.record.id)){db.payments.push(x.record);db.meta.recycle=db.meta.recycle.filter(y=>String(y.binId)!==String(x.binId));audit('Linked payment restored','payments',x.record.id,'Restored with its sale')}});
+ }
+ audit('Restored',item.type,r.id,'Restored from Recycle Bin');save();page('recycle');toast('Record restored');
+}
+async function passwordHash(password){
+ const bytes=new TextEncoder().encode(password);
+ if(!crypto?.subtle)throw Error('Secure password storage is unavailable in this browser context. Open NIRMAN in a modern browser.');
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function setupAdminPassword(){
+ const pass=prompt('Create an administrator password (minimum 8 characters):');if(!pass)return;
+ if(pass.length<8){toast('Use at least 8 characters');return}
+ passwordHash(pass).then(hash=>{db.meta.adminHash=hash;audit('Admin password configured','settings','admin','Password hash stored');save();toast('Administrator password set')}).catch(e=>alert(e.message));
+}
+async function permanentDelete(binId){
+ if(!db.meta.adminHash){alert('Set the administrator password first in Settings.');return}
+ const pass=prompt('Enter administrator password to permanently delete this record:');if(pass===null)return;
+ try{
+  if(await passwordHash(pass)!==db.meta.adminHash){alert('Incorrect administrator password.');audit('Failed permanent-delete attempt','security',binId,'Incorrect password');save();return}
+  if(!confirm('This cannot be undone. Permanently delete this record?'))return;
+  const i=db.meta.recycle.findIndex(x=>String(x.binId)===String(binId));if(i<0)return;
+  const item=db.meta.recycle.splice(i,1)[0];
+  audit('Permanently deleted',item.type,item.record.id,'Removed from Recycle Bin after administrator verification');save();page('recycle');toast('Permanently deleted');
+ }catch(e){alert(e.message)}
+}
+
+function editMaterial(mid){
+ const m=db.materials.find(x=>String(x.id)===String(mid));if(!m)return;
+ openModal('Edit inventory material',`<form id="materialEditForm" data-id="${esc(m.id)}"><div class="formgrid">
+ <div class="field"><label>Material name</label><input name="name" required value="${esc(m.name)}"></div>
+ <div class="field"><label>Unit</label><input name="unit" required value="${esc(m.unit)}"></div>
+ <div class="field"><label>Available stock</label><input name="stock" type="number" min="0" step="any" required value="${Number(m.stock||0)}"></div>
+ <div class="field"><label>Average cost per unit (₹)</label><input name="cost" type="number" min="0" step="any" required value="${Number(m.cost||0)}"></div>
+ <div class="field"><label>Minimum stock alert</label><input name="min" type="number" min="0" step="any" required value="${Number(m.min||0)}"></div>
+ </div><p class="muted">Changing the unit affects how future entries are labelled. Do not change units for existing stock unless you have converted the quantity correctly.</p>
+ <div class="actions"><button type="submit">Save material changes</button><button type="button" class="ghost" id="cancelForm">Cancel</button></div></form>`);
+}
+function deleteMaterial(mid){
+ const m=db.materials.find(x=>String(x.id)===String(mid));if(!m)return;
+ const used=db.sales.some(x=>x.material===m.name)||db.purchases.some(x=>x.material===m.name);
+ if(Number(m.stock||0)!==0||used){toast('Cannot delete: this material has stock or transaction history. Edit it instead.');return}
+ if(!confirm('Delete '+m.name+' from inventory? This is allowed only because its stock is zero and no transactions refer to it.'))return;
+ db.materials=db.materials.filter(x=>String(x.id)!==String(mid));
+ audit('Deleted','materials',mid,'Removed unused zero-stock material');save();page('inventory');toast('Material deleted');
+}
+function bindSafety(){
+ $('#view').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.openCustomer){activeCustomerId=b.dataset.openCustomer;page('customer-profile');return}
+  if(b.dataset.editMaterial){editMaterial(b.dataset.editMaterial);return}
+  if(b.dataset.deleteMaterial){deleteMaterial(b.dataset.deleteMaterial);return}
+  if(b.dataset.editType)editRecord(b.dataset.editType,b.dataset.id);
+  if(b.dataset.deleteType&&confirm('Move this record to the Recycle Bin?'))removeToBin(b.dataset.deleteType,b.dataset.id);
+  if(b.dataset.restoreId)restoreFromBin(b.dataset.restoreId);
+  if(b.dataset.purgeId)permanentDelete(b.dataset.purgeId);
+ });
+ $('#modalBody').addEventListener('submit',e=>{
+  if(e.target.id==='materialEditForm'){
+   e.preventDefault();
+   const f=e.target,m=db.materials.find(x=>String(x.id)===String(f.dataset.id));if(!m)return;
+   const d=Object.fromEntries(new FormData(f).entries()),name=(d.name||'').trim(),unit=(d.unit||'').trim();
+   const stock=Number(d.stock),cost=Number(d.cost),min=Number(d.min);
+   if(!name||!unit||!(stock>=0)||!(cost>=0)||!(min>=0)){toast('Check material details');return}
+   if(db.materials.some(x=>String(x.id)!==String(m.id)&&x.name.trim().toLowerCase()===name.toLowerCase())){toast('Another material already has this name');return}
+   const oldName=m.name,oldUnit=m.unit;
+   m.name=name;m.unit=unit;m.stock=stock;m.cost=cost;m.min=min;m.updatedAt=stamp();
+   if(oldName!==name){db.sales.filter(x=>x.material===oldName).forEach(x=>x.material=name);db.purchases.filter(x=>x.material===oldName).forEach(x=>x.material=name)}
+   const changed=`${oldName} (${oldUnit}) → ${name} (${unit}); stock=${stock}; cost=${cost}; min=${min}`;
+   audit('Edited','materials',m.id,changed);save();closeModal();page('inventory');toast('Inventory material updated');return;
+  }
+  if(e.target.id!=='editRecordForm')return;
+  e.preventDefault();
+  const f=e.target,type=f.dataset.type,r=findRecord(type,f.dataset.id);if(!r)return;
+  const old={...r}, data=Object.fromEntries(new FormData(f).entries());
+  for(const [k,v] of Object.entries(data)){
+   if(['qty','rate','amount'].includes(k))r[k]=v===''?0:Number(v);
+   else r[k]=v;
+  }
+  if(type==='sales'||type==='purchases'){
+   const qty=Number(r.qty||0),rate=Number(r.rate||0);
+   if(!(qty>0)||!(rate>=0)){Object.assign(r,old);toast('Quantity and rate are invalid');return}
+   r.total=qty*rate;
+   const m=db.materials.find(x=>x.name===old.material);
+   if(type==='sales'){
+    if(m)m.stock=Number(m.stock||0)+Number(old.qty||0)-qty;
+    r.cost=Number(old.cost||0);r.profit=r.total-r.cost;
+   }else{
+    if(m){
+     const priorStock=Number(m.stock||0),priorCost=Number(m.cost||0);
+     const nextStock=priorStock+qty-Number(old.qty||0);
+     const adjustedValue=priorStock*priorCost+(r.total-Number(old.total||0));
+     m.stock=Math.max(0,nextStock);
+     if(m.stock>0)m.cost=Math.max(0,adjustedValue/m.stock);
+    }
+   }
+  }
+  if(type==='customers'){
+   db.sales.filter(x=>String(x.customerId)===String(r.id)).forEach(x=>x.customer=r.name);
+   db.payments.filter(x=>String(x.customerId)===String(r.id)).forEach(x=>x.customer=r.name);
+  }
+  const changed=Object.keys(data).filter(k=>String(old[k]??'')!==String(r[k]??'')).map(k=>({field:k,from:old[k],to:r[k]}));
+  r.updatedAt=stamp();audit('Edited',type,r.id,JSON.stringify(changed));save();closeModal();page(type);toast('Correction saved');
+ });
+}
+bindSafety();
+
+$('#today').textContent=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+if(localStorage.getItem('nirman_dark')==='true')document.body.classList.add('dark');
+if(!localStorage.getItem('nirman_v2'))save();
+page('dashboard');
+if(recoveredFromAuto)toast('Recovered workspace from this device’s automatic recovery copy');
+})();
+</script></body></html>
